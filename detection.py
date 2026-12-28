@@ -459,20 +459,21 @@ def nan_helper(y):
 
 
 def interpolation(coords):
-  coords =coords.copy()
-  x, y = [x[0] if x is not None else np.nan for x in coords], [x[1] if x is not None else np.nan for x in coords]
+  """Fill gaps between ball detections, keeping one entry per video frame."""
+  if len(coords) == 0:
+    return []
 
-  xxx = np.array(x) # x coords
-  yyy = np.array(y) # y coords
+  points = np.array([p if p is not None else (np.nan, np.nan) for p in coords], dtype=float)
+  valid = np.isfinite(points).all(axis=1)
+  if not valid.any():
+    # The minimap can still draw players without a ball position.
+    return [None] * len(coords)
 
-  nons, yy = nan_helper(xxx)
-  xxx[nons]= np.interp(yy(nons), yy(~nons), xxx[~nons])
-  nans, xx = nan_helper(yyy)
-  yyy[nans]= np.interp(xx(nans), xx(~nans), yyy[~nans])
-
-  newCoords = [*zip(xxx,yyy)]
-
-  return newCoords
+  known = np.flatnonzero(valid)
+  missing = np.flatnonzero(~valid)
+  for axis in points.T:
+    axis[missing] = np.interp(missing, known, axis[known])
+  return list(map(tuple, points))
 
 def diff_xy(coords):
   coords = coords.copy()
