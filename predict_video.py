@@ -273,7 +273,11 @@ for _ in range(3):
 # interpolation
 coords = interpolation(coords)
 
-# velocty 
+if not any(point is not None for point in coords):
+  print('No ball positions detected. Skipping velocity and bounce calculations.')
+  sys.exit(0)
+
+# velocity
 Vx = []
 Vy = []
 V = []
